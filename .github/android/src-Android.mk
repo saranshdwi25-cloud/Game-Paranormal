@@ -8,6 +8,7 @@ SDL_PATH := ../SDL
 
 LOCAL_C_INCLUDES := \
     $(LOCAL_PATH)/$(SDL_PATH) \
+    $(LOCAL_PATH)/$(SDL_PATH)/include \
     $(LOCAL_PATH)/game
 
 LOCAL_SRC_FILES := \

@@ -50,6 +50,7 @@ jobs:
 
           rm -rf android/app/jni/SDL
           cp -a "$RUNNER_TEMP/SDL2" android/app/jni/SDL
+          ln -s include android/app/jni/SDL/SDL2
 
           rm -rf android/app/jni/src/game
           cp -a Paranormal android/app/jni/src/game
