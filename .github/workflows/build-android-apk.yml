@@ -1,0 +1,74 @@
+name: Build Paranormal Android APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build arm64 Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout game source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK and NDK
+        run: |
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.0.2"
+
+      - name: Prepare official SDL2 Android project
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          git clone --depth 1 --branch release-2.32.8 \
+            https://github.com/libsdl-org/SDL.git "$RUNNER_TEMP/SDL2"
+
+          mkdir -p android
+          cp -a "$RUNNER_TEMP/SDL2/android-project/." android/
+
+          rm -rf android/app/jni/SDL
+          cp -a "$RUNNER_TEMP/SDL2" android/app/jni/SDL
+
+          rm -rf android/app/jni/src/game
+          cp -a Paranormal android/app/jni/src/game
+
+          cp .github/android/Android.mk android/app/jni/Android.mk
+          cp .github/android/Application.mk android/app/jni/Application.mk
+          cp .github/android/src-Android.mk android/app/jni/src/Android.mk
+          cp .github/android/app-build.gradle android/app/build.gradle
+          cp .github/android/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+          cp .github/android/strings.xml android/app/src/main/res/values/strings.xml
+          cp .github/android/root-build.gradle android/build.gradle
+          cp .github/android/settings.gradle android/settings.gradle
+          cp .github/android/gradle.properties android/gradle.properties
+
+      - name: Build debug APK
+        run: gradle --no-daemon -p android :app:assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Paranormal-debug-arm64-v8a
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
